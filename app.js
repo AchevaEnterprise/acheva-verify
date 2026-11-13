@@ -117,8 +117,15 @@
     }
 
     box.className = 'verdict verdict--genuine';
+    var isReceipt = result.kind === 'RECEIPT';
     box.appendChild(
-      el('h2', null, 'Genuine — issued by Acheva on ' + formatDate(result.issuedAt))
+      el(
+        'h2',
+        null,
+        isReceipt
+          ? 'Genuine — a payment received through Acheva'
+          : 'Genuine — issued by Acheva on ' + formatDate(result.issuedAt)
+      )
     );
     // "Genuine" is never the whole answer: a serial proves Acheva issued the
     // document, not that the paper was not altered afterwards. The comparison
@@ -127,10 +134,15 @@
       el(
         'p',
         null,
-        'Now compare the document below with the one in your hand. They must ' +
-          'match exactly — the names, the scores and the totals. A genuine ' +
-          'serial proves Acheva issued this document; it cannot tell you ' +
-          'whether the paper you are holding was altered afterwards.'
+        isReceipt
+          ? 'Now compare the receipt below with the one in your hand. They must ' +
+              'match exactly — the name, the amount, the reference and the date. ' +
+              'A genuine serial proves Acheva recorded this payment; it cannot ' +
+              'tell you whether the paper you are holding was altered afterwards.'
+          : 'Now compare the document below with the one in your hand. They must ' +
+              'match exactly — the names, the scores and the totals. A genuine ' +
+              'serial proves Acheva issued this document; it cannot tell you ' +
+              'whether the paper you are holding was altered afterwards.'
       )
     );
 
@@ -293,9 +305,128 @@
    * so they get different renderers rather than one that half-fits both.
    */
   function renderDocument(result) {
+    if (result.kind === 'RECEIPT') return renderReceipt(result.document);
     return result.kind === 'TRANSCRIPT'
       ? renderTranscript(result.document)
       : renderSheet(result.document);
+  }
+
+  /** ₦12,500.00 from whole kobo — the receipt prints naira to the kobo. */
+  function naira(kobo) {
+    var value = Number(kobo || 0) / 100;
+    return '₦' + value.toLocaleString('en-NG', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+  }
+
+  /** "21/10/2026, 7:54 AM" — the receipt states the time a payment landed. */
+  function formatDateTime(iso) {
+    if (!iso) return '—';
+    var date = new Date(iso);
+    if (isNaN(date.getTime())) return '—';
+    var hours = date.getHours();
+    var minutes = String(date.getMinutes()).padStart(2, '0');
+    var hour12 = hours % 12 === 0 ? 12 : hours % 12;
+    return formatDate(iso) + ', ' + hour12 + ':' + minutes + (hours < 12 ? ' AM' : ' PM');
+  }
+
+  /**
+   * A payment receipt (2026-11-11), in the order the PDF prints it: the
+   * amount first — it is the figure a receipt is checked for — then the
+   * details, then where the payment left the student. Never the student's
+   * email: this page is public.
+   */
+  function renderReceipt(receipt) {
+    var section = el('section', 'sheet');
+    var payer = receipt.payer || {};
+    var item = receipt.item || {};
+    var department = receipt.department || {};
+
+    var head = el('div', 'sheet__head');
+    head.appendChild(el('h2', null, (receipt.institution || '').toUpperCase()));
+    head.appendChild(el('p', null, 'PAYMENT RECEIPT'));
+    section.appendChild(head);
+
+    var amount = el('div', 'amount');
+    amount.appendChild(el('p', 'amount__label', 'Amount paid'));
+    amount.appendChild(el('p', 'amount__value', naira(receipt.amountKobo)));
+    if (receipt.processingFeeKobo > 0) {
+      amount.appendChild(
+        el(
+          'p',
+          'amount__note',
+          '+ ' + naira(receipt.processingFeeKobo) + ' Paystack charge · ' +
+            naira(receipt.totalChargedKobo) + ' charged'
+        )
+      );
+    }
+    section.appendChild(amount);
+
+    var meta = el('dl', 'meta');
+    [
+      ['Reference', receipt.reference],
+      ['Paid by', payer.name],
+      ['Reg. No.', payer.registrationNumber],
+      ['Paid for', item.name],
+      ['Session', item.session],
+      ['Department', department.name],
+      ['Paid on', formatDateTime(receipt.paidAt)],
+      ['Payment method', receipt.paymentMethod
+        ? receipt.paymentMethod.charAt(0).toUpperCase() +
+          receipt.paymentMethod.slice(1).toLowerCase()
+        : ''],
+    ].forEach(function (pair) {
+      if (!pair[1]) return;
+      var row = el('div');
+      row.appendChild(el('dt', null, pair[0] + ':'));
+      row.appendChild(el('dd', null, pair[1]));
+      meta.appendChild(row);
+    });
+    section.appendChild(meta);
+
+    var grid = el('div', 'footer-grid');
+    if (receipt.standing) {
+      var standing = el('div');
+      standing.appendChild(
+        el(
+          'h3',
+          null,
+          receipt.standing.settled ? 'Settled in full' : 'Standing after this payment'
+        )
+      );
+      var stats = el('ul', 'tally');
+      [
+        ['Total for the session', naira(receipt.standing.totalKobo)],
+        ['Paid to date', naira(receipt.standing.paidKobo)],
+        ['Outstanding', naira(receipt.standing.outstandingKobo)],
+        ['Payment', receipt.standing.paymentNumber + ' of up to ' +
+          receipt.standing.instalmentsAllowed],
+      ].forEach(function (pair) {
+        stats.appendChild(el('li', null, pair[0] + ': ' + pair[1]));
+      });
+      standing.appendChild(stats);
+      grid.appendChild(standing);
+    }
+
+    var about = el('div');
+    about.appendChild(el('h3', null, 'About this document'));
+    var list = el('ul');
+    // The same statement the PDF's footer carries.
+    list.appendChild(
+      el(
+        'li',
+        null,
+        'Collected through Acheva on behalf of ' +
+          (department.name || 'the department') +
+          '. Confirms a payment received by Acheva — not a receipt of the Bursary.'
+      )
+    );
+    about.appendChild(list);
+    grid.appendChild(about);
+
+    section.appendChild(grid);
+    return section;
   }
 
   /** Blank, not 0, when a row carries no grade points — 0 is what an F earns. */

@@ -2,9 +2,11 @@
 
 The public document verifier behind **verify.acheva.app**.
 
-Someone holding a printed Acheva result sheet scans its QR code — or types the
-serial from its foot — and sees the document exactly as Acheva issued it, so
-they can compare it against the paper in their hand.
+Someone holding a printed Acheva result sheet, academic record or payment
+receipt scans its QR code — or types its serial — and sees the document exactly
+as Acheva issued it, so they can compare it against the paper in their hand.
+Three kinds, three renderers in `app.js`: `RESULT_SHEET`, `TRANSCRIPT` and
+`RECEIPT` (2026-11-11 — one serial per payment; never shows the payer's email).
 
 ```bash
 npm run dev                      # → http://localhost:4500
