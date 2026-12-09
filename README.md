@@ -5,8 +5,12 @@ The public document verifier behind **verify.acheva.app**.
 Someone holding a printed Acheva result sheet, academic record or payment
 receipt scans its QR code — or types its serial — and sees the document exactly
 as Acheva issued it, so they can compare it against the paper in their hand.
-Three kinds, three renderers in `app.js`: `RESULT_SHEET`, `TRANSCRIPT` and
-`RECEIPT` (2026-11-11 — one serial per payment; never shows the payer's email).
+Four kinds, four renderers in `app.js`: `RESULT_SHEET`, `TRANSCRIPT`,
+`RECEIPT` (2026-11-11 — one serial per payment; never shows the payer's email)
+and `DVC_SHEET` (2026-12-09 — a Semester, Omitted, Degree or Corrected Result
+on its way to the DVC or approved by them; one serial per download, printed on
+every page of twenty students). A DVC sheet that is not yet approved says so
+in the verdict, above the table: "This copy is not the official result."
 
 ```bash
 npm run dev                      # → http://localhost:4500

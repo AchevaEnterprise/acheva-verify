@@ -146,14 +146,27 @@
       )
     );
 
+    var stage = result.kind === 'DVC_SHEET' && result.document ? result.document.stage : null;
+    if (stage && stage !== 'APPROVED') {
+      // A genuine copy of a sheet that is not yet the official record must
+      // never read as one: say so above anything else.
+      box.appendChild(
+        el('p', 'note', 'This copy is not the official result. ' + (result.document.stageText || ''))
+      );
+    }
+
     if (result.supersededByNewerRecord) {
       box.appendChild(
         el(
           'p',
           'note',
-          'A newer copy of this result has since been issued — a score may ' +
-            'have been moderated after your copy was printed. What is shown ' +
-            'below is what your copy said when it was issued.'
+          result.kind === 'DVC_SHEET'
+            ? 'A newer copy of this sheet has since been downloaded — it may ' +
+                'have been approved further, or rebuilt, since your copy was ' +
+                'printed. What is shown below is what your copy said.'
+            : 'A newer copy of this result has since been issued — a score may ' +
+                'have been moderated after your copy was printed. What is shown ' +
+                'below is what your copy said when it was issued.'
         )
       );
     }
@@ -306,9 +319,91 @@
    */
   function renderDocument(result) {
     if (result.kind === 'RECEIPT') return renderReceipt(result.document);
+    if (result.kind === 'DVC_SHEET') return renderDvcSheet(result.document);
     return result.kind === 'TRANSCRIPT'
       ? renderTranscript(result.document)
       : renderSheet(result.document);
+  }
+
+  /**
+   * A result sheet on its way to the DVC, or approved by them (2026-12-09):
+   * Semester, Omitted, Degree or Corrected Result. The server sends the table
+   * as plain text cells, so the page prints them as they are; the printed
+   * copy splits it into pages of twenty, and every row is here in order.
+   */
+  function renderDvcSheet(sheet) {
+    var section = el('section', 'sheet');
+
+    var head = el('div', 'sheet__head');
+    head.appendChild(el('h2', null, (sheet.institution || '').toUpperCase()));
+    head.appendChild(el('p', null, sheet.title + (sheet.pageCode ? '  ·  ' + sheet.pageCode : '')));
+    section.appendChild(head);
+
+    var meta = el('dl', 'meta');
+    [
+      ['Faculty', sheet.faculty],
+      ['Department', sheet.department],
+      ['Year', sheet.year],
+      ['Semester', sheet.semester],
+      ['Session', sheet.session],
+      ['Students', sheet.studentCount],
+      ['Stage', sheet.stageText],
+    ].forEach(function (pair) {
+      if (pair[1] === '' || pair[1] === null || pair[1] === undefined) return;
+      var row = el('div');
+      row.appendChild(el('dt', null, pair[0] + ':'));
+      row.appendChild(el('dd', null, pair[1]));
+      meta.appendChild(row);
+    });
+    section.appendChild(meta);
+
+    var table = sheet.table || { columns: [], rows: [] };
+    var scroller = el('div', 'table-scroll');
+    // One line a cell: a class sheet has many course columns, and a name
+    // broken over two lines ("HANNAH / K.") is harder to check than a scroll.
+    var grid = el('table', 'dvc-table');
+    var thead = el('thead');
+    var headRow = el('tr');
+    table.columns.forEach(function (column, index) {
+      headRow.appendChild(el('th', index === 2 ? 'name' : null, column));
+    });
+    thead.appendChild(headRow);
+    grid.appendChild(thead);
+    var tbody = el('tbody');
+    table.rows.forEach(function (cells) {
+      var row = el('tr');
+      cells.forEach(function (cell, index) {
+        row.appendChild(el('td', index === 2 ? 'name' : null, cell));
+      });
+      tbody.appendChild(row);
+    });
+    grid.appendChild(tbody);
+    scroller.appendChild(grid);
+    section.appendChild(scroller);
+
+    var footer = el('div', 'footer-grid');
+    var notes = el('div');
+    notes.appendChild(el('h3', null, 'Notes'));
+    if (!sheet.notes || sheet.notes.length === 0) {
+      notes.appendChild(el('p', null, 'None.'));
+    } else {
+      sheet.notes.forEach(function (note) {
+        notes.appendChild(el('p', null, note));
+      });
+    }
+    footer.appendChild(notes);
+
+    var signed = el('div');
+    signed.appendChild(el('h3', null, 'Signed'));
+    (sheet.signOff || []).forEach(function (line) {
+      var item = el('div', 'approval');
+      item.appendChild(el('strong', null, line.office + (line.name ? ' — ' + line.name : '')));
+      item.appendChild(el('span', null, line.signedAt ? formatDate(line.signedAt) : 'Not yet signed'));
+      signed.appendChild(item);
+    });
+    footer.appendChild(signed);
+    section.appendChild(footer);
+    return section;
   }
 
   /** ₦12,500.00 from whole kobo — the receipt prints naira to the kobo. */

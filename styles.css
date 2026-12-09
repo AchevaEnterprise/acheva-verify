@@ -287,6 +287,11 @@ tbody td {
   text-transform: uppercase;
 }
 
+.dvc-table th,
+.dvc-table td {
+  white-space: nowrap;
+}
+
 tr.voided {
   color: #9a9a9a;
   text-decoration: line-through;
