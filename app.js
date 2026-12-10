@@ -50,9 +50,14 @@
     return org.code || org.name || '—';
   }
 
-  /** The office that signed, named to its unit exactly as the sheet prints it. */
-  function officeLabel(role, sheet) {
-    if (role === 'HOD') return 'HOD ' + unit(sheet.department);
+  /**
+   * The office that signed, named to its unit exactly as the sheet prints it.
+   * A Head is named to their OWN department when the copy records it: on an
+   * external cohort the course's Head and the receiving Head both approve
+   * (2026-12-10). Older copies fall back to the students' department.
+   */
+  function officeLabel(role, sheet, approval) {
+    if (role === 'HOD') return 'HOD ' + unit((approval && approval.unit) || sheet.department);
     if (role === 'DEAN') return 'Dean of ' + unit(sheet.offeringSchool);
     if (role === 'COURSE_COORDINATOR') return 'Examiner(s)';
     return role;
@@ -298,7 +303,7 @@
             null,
             (approval.action === 'REJECTED' ? 'REJECTED' : 'APPROVED') +
               ' — ' +
-              officeLabel(approval.role, sheet)
+              officeLabel(approval.role, sheet, approval)
           )
         );
         item.appendChild(el('span', null, formatDate(approval.date)));
