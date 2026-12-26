@@ -117,3 +117,12 @@ localhost.
 - `npm run test:verify-brand-ui` in `Acheva-WEB-UI` serves this folder on
   :4510 and checks a partner's receipt, an Acheva receipt, an unknown serial
   and a phone against a test API (`VB_API`, default :3100).
+
+## Phones (2026-12-26)
+
+The page is built to feel like an app when opened from a phone camera:
+`manifest.webmanifest` (standalone, so it can be added to a home screen and
+later wrapped as an app), `theme-color`, `viewport-fit=cover` with safe-area
+padding, no rubber-band scroll, taps without the double-tap delay, and under
+40rem one column where the serial box and Verify span the screen at 48 px.
+The record's table still scrolls sideways inside itself, with a line saying so.

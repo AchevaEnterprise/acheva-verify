@@ -1,0 +1,14 @@
+{
+  "name": "Verify a document",
+  "short_name": "Verify",
+  "description": "Check that a result sheet, academic record or payment receipt is genuine.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F4F7FA",
+  "theme_color": "#F4F7FA",
+  "icons": [
+    { "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png", "purpose": "any" }
+  ]
+}
