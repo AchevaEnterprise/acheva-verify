@@ -15,6 +15,76 @@
   var input = document.getElementById('serial');
   var submit = document.getElementById('submit');
   var output = document.getElementById('output');
+  var brandLine = document.getElementById('brand');
+
+  // ── Who issued it (2026-12-24) ──────────────────────────────────────────
+
+  /**
+   * The issuer the API names with each document: Acheva, or the partner
+   * whose university issued it. The page speaks in that name and colour, so
+   * a partner's university's paper never reads as Acheva's.
+   */
+  var ACHEVA_ISSUER = { name: 'Acheva', primary: '#2793FF', logoUrl: null, isAcheva: true };
+  var issuer = ACHEVA_ISSUER;
+
+  function issuerName() {
+    return issuer.name || 'Acheva';
+  }
+
+  var HEX = /^#([0-9a-f]{6})$/i;
+
+  /** `#RRGGBB` mixed toward white (amount > 0) or black (amount < 0). */
+  function mix(hex, amount) {
+    var match = HEX.exec(hex || '');
+    if (!match) return hex;
+    var value = parseInt(match[1], 16);
+    var target = amount < 0 ? 0 : 255;
+    var share = Math.abs(amount);
+    return (
+      '#' +
+      [(value >> 16) & 255, (value >> 8) & 255, value & 255]
+        .map(function (channel) {
+          return Math.round(channel + (target - channel) * share)
+            .toString(16)
+            .padStart(2, '0');
+        })
+        .join('')
+    );
+  }
+
+  /** The issuer of the document on screen; Acheva's (this page's own) when none is. */
+  function applyIssuer(next) {
+    issuer = next && next.name ? next : ACHEVA_ISSUER;
+    var name = issuerName();
+    document.title = 'Verify a document — ' + name;
+    brandLine.textContent = '';
+    if (issuer.logoUrl && !issuer.isAcheva) {
+      var logo = el('img', 'brand__logo');
+      logo.src = issuer.logoUrl;
+      logo.alt = name;
+      // A logo that does not load leaves the name.
+      logo.onerror = function () {
+        brandLine.textContent = name.toUpperCase();
+      };
+      brandLine.appendChild(logo);
+    } else {
+      brandLine.textContent = name.toUpperCase();
+    }
+    brandLine.hidden = false;
+    Array.prototype.forEach.call(document.querySelectorAll('[data-issuer]'), function (node) {
+      node.textContent = name;
+    });
+    var root = document.documentElement.style;
+    if (!issuer.isAcheva && HEX.test(issuer.primary || '')) {
+      root.setProperty('--brand', issuer.primary);
+      root.setProperty('--brand-dark', mix(issuer.primary, -0.3));
+      root.setProperty('--brand-tint', mix(issuer.primary, 0.9));
+    } else {
+      root.removeProperty('--brand');
+      root.removeProperty('--brand-dark');
+      root.removeProperty('--brand-tint');
+    }
+  }
 
   // ── Helpers ─────────────────────────────────────────────────────────────
 
@@ -94,7 +164,7 @@
         el(
           'p',
           null,
-          'Acheva has never issued a document with that serial. Check for a ' +
+          'No document has been issued with that serial. Check for a ' +
             'typing mistake first — the letters O, I and L never appear in a ' +
             'real serial, so if you read one of those it was probably a 0, 1 ' +
             'or 7. If the serial is definitely right, treat the document as ' +
@@ -111,7 +181,9 @@
         el(
           'p',
           null,
-          'This document was issued by Acheva on ' +
+          'This document was issued by ' +
+            issuerName() +
+            ' on ' +
             formatDate(result.issuedAt) +
             ' and has since been withdrawn' +
             (result.revokedReason ? ': ' + result.revokedReason : '') +
@@ -128,11 +200,11 @@
         'h2',
         null,
         isReceipt
-          ? 'Genuine — a payment received through Acheva'
-          : 'Genuine — issued by Acheva on ' + formatDate(result.issuedAt)
+          ? 'Genuine — a payment received through ' + issuerName()
+          : 'Genuine — issued by ' + issuerName() + ' on ' + formatDate(result.issuedAt)
       )
     );
-    // "Genuine" is never the whole answer: a serial proves Acheva issued the
+    // "Genuine" is never the whole answer: a serial proves the issuer issued the
     // document, not that the paper was not altered afterwards. The comparison
     // below is the actual check, so the page always asks for it.
     box.appendChild(
@@ -142,11 +214,15 @@
         isReceipt
           ? 'Now compare the receipt below with the one in your hand. They must ' +
               'match exactly — the name, the amount, the reference and the date. ' +
-              'A genuine serial proves Acheva recorded this payment; it cannot ' +
+              'A genuine serial proves ' +
+              issuerName() +
+              ' recorded this payment; it cannot ' +
               'tell you whether the paper you are holding was altered afterwards.'
           : 'Now compare the document below with the one in your hand. They must ' +
               'match exactly — the names, the scores and the totals. A genuine ' +
-              'serial proves Acheva issued this document; it cannot tell you ' +
+              'serial proves ' +
+              issuerName() +
+              ' issued this document; it cannot tell you ' +
               'whether the paper you are holding was altered afterwards.'
       )
     );
@@ -517,9 +593,13 @@
       el(
         'li',
         null,
-        'Collected through Acheva on behalf of ' +
+        'Collected through ' +
+          issuerName() +
+          ' on behalf of ' +
           (department.name || 'the department') +
-          '. Confirms a payment received by Acheva — not a receipt of the Bursary.'
+          '. Confirms a payment received by ' +
+          issuerName() +
+          ' — not a receipt of the Bursary.'
       )
     );
     about.appendChild(list);
@@ -730,13 +810,15 @@
           );
         }
         if (!response.ok) {
-          throw new Error('Acheva could not be reached. Try again shortly.');
+          throw new Error('The verification service could not be reached. Try again shortly.');
         }
         return response.json();
       })
       .then(function (body) {
         var result = body && body.data;
-        if (!result) throw new Error('Acheva returned an unexpected response.');
+        if (!result) throw new Error('The verification service gave an unexpected answer.');
+        // A document names its issuer; "no such serial" names nobody.
+        applyIssuer(result.issuer || null);
 
         var fragment = document.createDocumentFragment();
         fragment.appendChild(renderVerdict(result));
@@ -752,9 +834,10 @@
           renderError(
             error && error.message && !raw
               ? error.message
-              : 'No connection to Acheva. Check your network and try again.'
+              : 'No connection to the verification service. Check your network and try again.'
           )
         );
+        applyIssuer(null);
       })
       .finally(function () {
         submit.disabled = false;
@@ -771,6 +854,8 @@
   // scanned a code to then press a button would be pointless friction.
   var fromUrl = serialFromUrl();
   if (fromUrl) {
+    // Whose document it is shows once the answer names its issuer.
+    brandLine.hidden = true;
     input.value = fromUrl;
     verify(fromUrl);
   }

@@ -18,12 +18,16 @@
   </head>
   <body>
     <main>
-      <p class="brand">ACHEVA</p>
+      <!-- The issuer's name: Acheva, or the partner whose university issued
+           the document (2026-12-24). Hidden while a scanned serial is being
+           checked, so a partner's document never flashes Acheva first. -->
+      <p class="brand" id="brand">ACHEVA</p>
       <h1>Verify a document</h1>
       <p class="lede">
         Enter the serial printed on a result sheet, academic record or payment
         receipt, or scan its QR code. You will see the document exactly as
-        Acheva issued it, so you can check it against the copy in your hand.
+        <span data-issuer>Acheva</span> issued it, so you can check it against
+        the copy in your hand.
       </p>
 
       <form id="verify-form" autocomplete="off">
@@ -46,7 +50,8 @@
 
       <footer>
         <p>
-          Acheva records every document it issues. This page shows what was
+          <span data-issuer>Acheva</span> records every document it issues.
+          This page shows what was
           issued — it is not a substitute for the institution&rsquo;s official
           transcript.
         </p>

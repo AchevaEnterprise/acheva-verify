@@ -101,3 +101,19 @@ localhost.
   `#SERIAL` are accepted as fallbacks on hosts without one.
 - `noindex, nofollow` — a crawler walking serials is precisely what we do not
   want.
+- **The page speaks in the issuer's name** (2026-12-24). A document from a
+  white-label partner's university is the partner's, not Acheva's: the API
+  answers `issuer {name, primary, onPrimary, logoUrl, isAcheva}` with each
+  serial, and `applyIssuer` puts that name at the top (its logo when it has
+  one), in the tab title, in every `[data-issuer]` span and in the verdict,
+  and sets `--brand`, `--brand-dark` and `--brand-tint` from its colour.
+  A serial nobody issued, an error, or an older API without `issuer` shows
+  Acheva's own page. **Write any new colour as one of those variables** (or
+  a `color-mix` of `--brand`, after a literal fallback), and any sentence
+  that names the issuer with `issuerName()`, never "Acheva". The address
+  stays verify.acheva.app for everyone.
+- Nothing is heavier than weight 500 (Acheva's rule); browsers draw headings
+  and table heads at 700 unless told otherwise.
+- `npm run test:verify-brand-ui` in `Acheva-WEB-UI` serves this folder on
+  :4510 and checks a partner's receipt, an Acheva receipt, an unknown serial
+  and a phone against a test API (`VB_API`, default :3100).
