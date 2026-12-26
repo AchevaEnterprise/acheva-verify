@@ -8,7 +8,7 @@
 (function () {
   'use strict';
 
-  var API = (window.ACHEVA && window.ACHEVA.apiUrl) || 'http://localhost:3000';
+  var API = (window.ACHEVA && window.ACHEVA.apiUrl) || 'https://acheva-nestjs-staging.up.railway.app';
   API = API.replace(/\/+$/, '');
 
   var form = document.getElementById('verify-form');
