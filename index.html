@@ -2,7 +2,16 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- Opened from a phone camera: the browser bar matches the page, and a
+         reader who adds it to their home screen gets a full-screen app
+         (2026-12-26). -->
+    <meta name="theme-color" content="#f4f7fa" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Verify" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <title>Verify a document — Acheva</title>
     <meta
       name="description"
@@ -40,6 +49,7 @@
           autocapitalize="characters"
           spellcheck="false"
           placeholder="ACV-7F3A-92BD-4KX2"
+          enterkeyhint="go"
         />
         <button id="submit" type="submit">Verify</button>
       </form>
